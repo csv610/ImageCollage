@@ -1,6 +1,5 @@
 from pathlib import Path
 from PIL import Image
-import numpy as np
 from typing import List, Tuple
 
 
@@ -44,48 +43,10 @@ class ImageProcessor:
         target_height: int,
         max_size: int = None
     ) -> Image.Image:
-        """
-        Resize and optionally crop image to fit target dimensions.
-
-        Args:
-            image: PIL Image object
-            target_width: Target width
-            target_height: Target height (can be None for aspect ratio calculation)
-            max_size: Maximum size constraint (width for horizontal, height for vertical)
-
-        Returns:
-            Processed PIL Image
-        """
-        original_width, original_height = image.size
-        aspect_ratio = original_width / original_height
-
-        # If target_height is provided, resize to fit that height
-        if target_height:
-            new_height = target_height
-            new_width = int(target_height * aspect_ratio)
-        else:
-            # Resize to fit target width, maintain aspect ratio
-            new_width = target_width
-            new_height = int(target_width / aspect_ratio)
-
-        # Resize image
-        resized = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-
-        # Apply max_size constraint if provided
-        if max_size:
-            if target_height:
-                # Horizontal layout: max_size is max width
-                if new_width > max_size:
-                    # Crop from center
-                    left = (new_width - max_size) // 2
-                    resized = resized.crop((left, 0, left + max_size, new_height))
-            else:
-                # Vertical layout: max_size is max height
-                if new_height > max_size:
-                    # Crop from center
-                    top = (new_height - max_size) // 2
-                    resized = resized.crop((0, top, new_width, top + max_size))
-
+        resized = image.resize((target_width, target_height), Image.Resampling.LANCZOS)
+        if max_size is not None and target_height > max_size:
+            top = (target_height - max_size) // 2
+            resized = resized.crop((0, top, target_width, top + max_size))
         return resized
 
     @staticmethod

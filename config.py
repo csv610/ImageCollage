@@ -20,7 +20,7 @@ class GridConfig:
     gap: int
     output_dir: Path
     max_size: Optional[int] = None
-    background_color: str = "white"
+    background_color: tuple = (255, 255, 255)
 
     def __post_init__(self):
         """Validate configuration"""

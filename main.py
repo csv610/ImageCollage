@@ -7,7 +7,9 @@ from typing import List, Tuple, Union
 from config import GridConfig, LayoutMode
 from image_processor import ImageProcessor
 from video_processor import VideoProcessor
-from layout import LayoutCalculator, ImagePlacement
+from layout import LayoutCalculator
+
+ImageSource = Union[List[Path], List[Image.Image]]
 
 
 def parse_arguments():
@@ -24,12 +26,17 @@ def parse_arguments():
     )
 
     parser.add_argument(
-        "-c", "--canvas",
+        "-w", "--width",
         type=int,
-        nargs=2,
-        default=[1920, 1080],
-        metavar=("WIDTH", "HEIGHT"),
-        help="Canvas width and height in pixels (default: 1920 1080)"
+        required=True,
+        help="Canvas page width in pixels"
+    )
+
+    parser.add_argument(
+        "--height",
+        type=int,
+        required=True,
+        help="Canvas page height in pixels"
     )
 
     parser.add_argument(
@@ -120,20 +127,9 @@ def load_images_or_video(input_path: Path, config: GridConfig) -> Tuple[Union[Li
         raise ValueError(f"{input_path} is neither a directory nor a file")
 
 
-def process_images(
-    config: GridConfig,
-    images: List[Image.Image],
-    dimensions: List[Tuple[int, int]]
-) -> None:
-    """
-    Keep images in original dimensions. Processing will happen during page generation.
-    """
-    pass  # No pre-processing needed; will resize during placement
-
-
 def generate_pages(
     config: GridConfig,
-    images: Union[List[Path], List[Image.Image]],
+    images: ImageSource,
     dimensions: List[Tuple[int, int]]
 ) -> None:
     """Generate and save collage pages"""
@@ -173,10 +169,9 @@ def generate_pages(
 
             page_images.append((img_idx, image_name))
 
-            # Resize image to placement dimensions
-            resized = img.resize((placement.width, placement.height), Image.Resampling.LANCZOS)
-
-            # Paste onto page
+            resized = ImageProcessor.resize_and_crop(
+                img, placement.width, placement.height, config.max_size
+            )
             page.paste(resized, (placement.x, placement.y))
 
             # Close loaded image to free file handle
@@ -223,8 +218,8 @@ def main():
         # Create config
         config = GridConfig(
             input_path=args.input,
-            canvas_width=args.canvas[0],
-            canvas_height=args.canvas[1],
+            canvas_width=args.width,
+            canvas_height=args.height,
             layout=LayoutMode(args.layout),
             num_splits=args.splits,
             gap=args.gap,

@@ -2,6 +2,8 @@ from typing import List, Tuple
 from dataclasses import dataclass
 from config import LayoutMode, GridConfig
 
+MIN_WIDTH_RATIO = 0.8
+
 
 @dataclass
 class ImagePlacement:
@@ -61,9 +63,9 @@ class LayoutCalculator:
                 # Calculate width if image is scaled to fixed_row_height
                 scaled_width = int(fixed_row_height * aspect_ratio)
 
-                # Check if remaining width is enough for this image (at least 80% of its scaled width)
+                # Check if remaining width is enough for this image (at least MIN_WIDTH_RATIO of its scaled width)
                 remaining_width = config.canvas_width - total_width
-                if row_images and remaining_width < 0.8 * scaled_width:
+                if row_images and remaining_width < MIN_WIDTH_RATIO * scaled_width:
                     # Not enough remaining space to fit without aggressive squishing
                     break
 
@@ -106,8 +108,7 @@ class LayoutCalculator:
                 fixed_row_height,
                 config.gap,
                 0,  # x position
-                current_row_y,
-                config.max_size
+                current_row_y
             )
 
             current_page_placements.extend(row_placements)
@@ -127,18 +128,15 @@ class LayoutCalculator:
         row_height: int,
         gap: int,
         x_offset: int,
-        y_offset: int,
-        max_size: int = None
+        y_offset: int
     ) -> List[ImagePlacement]:
         """Place images in a horizontal row with justified alignment"""
         placements = []
         num_images = len(image_dims)
 
-        # Calculate total width used by gaps
         total_gap_width = (num_images - 1) * gap if num_images > 1 else 0
         available_width = canvas_width - total_gap_width
 
-        # Scale all images to row_height and calculate their widths
         image_widths = []
         for w, h in image_dims:
             aspect_ratio = w / h
@@ -147,18 +145,12 @@ class LayoutCalculator:
 
         total_natural_width = sum(image_widths)
 
-        # Calculate scale factor to fill the canvas width
         scale_factor = available_width / total_natural_width if total_natural_width > 0 else 1
 
-        # Place images
         current_x = x_offset
         for idx, (w, h) in enumerate(image_dims):
             final_width = int(image_widths[idx] * scale_factor)
             final_height = row_height
-
-            # Apply max_size constraint if needed
-            if max_size and final_width > max_size:
-                final_width = max_size
 
             placement = ImagePlacement(
                 image_idx=indices[idx],
@@ -217,9 +209,9 @@ class LayoutCalculator:
                 # Calculate height if image is scaled to fixed_col_width
                 scaled_height = int(fixed_col_width / aspect_ratio)
 
-                # Check if remaining height is enough for this image (at least 80% of its scaled height)
+                # Check if remaining height is enough for this image (at least MIN_WIDTH_RATIO of its scaled height)
                 remaining_height = config.canvas_height - total_height
-                if col_images and remaining_height < 0.8 * scaled_height:
+                if col_images and remaining_height < MIN_WIDTH_RATIO * scaled_height:
                     # Not enough remaining space to fit without aggressive squishing
                     break
 
@@ -261,8 +253,7 @@ class LayoutCalculator:
                 config.canvas_height,
                 config.gap,
                 current_col_x,
-                0,  # y position
-                config.max_size
+                0  # y position
             )
 
             current_page_placements.extend(col_placements)
@@ -282,18 +273,15 @@ class LayoutCalculator:
         canvas_height: int,
         gap: int,
         x_offset: int,
-        y_offset: int,
-        max_size: int = None
+        y_offset: int
     ) -> List[ImagePlacement]:
         """Place images in a vertical column with justified alignment"""
         placements = []
         num_images = len(image_dims)
 
-        # Calculate total height used by gaps
         total_gap_height = (num_images - 1) * gap if num_images > 1 else 0
         available_height = canvas_height - total_gap_height
 
-        # Scale all images to col_width and calculate their heights
         image_heights = []
         for w, h in image_dims:
             aspect_ratio = w / h
@@ -302,18 +290,12 @@ class LayoutCalculator:
 
         total_natural_height = sum(image_heights)
 
-        # Calculate scale factor to fill the canvas height
         scale_factor = available_height / total_natural_height if total_natural_height > 0 else 1
 
-        # Place images
         current_y = y_offset
         for idx, (w, h) in enumerate(image_dims):
             final_width = col_width
             final_height = int(image_heights[idx] * scale_factor)
-
-            # Apply max_size constraint if needed
-            if max_size and final_height > max_size:
-                final_height = max_size
 
             placement = ImagePlacement(
                 image_idx=indices[idx],
@@ -369,5 +351,4 @@ class LayoutCalculator:
             cols_per_page = config.num_splits
             images_per_page = images_per_col * cols_per_page
 
-        # For simplicity, estimate we need to fill 1-2 pages
-        return max(images_per_page, 10)  # At least 10 images
+        return images_per_page * 2
